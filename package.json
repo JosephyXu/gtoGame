@@ -1,0 +1,11 @@
+{
+  "name": "gto-game",
+  "version": "3.0.0",
+  "description": "Texas Hold'em GTO Strategy Tool",
+  "scripts": {
+    "start": "python -m http.server 8000"
+  },
+  "keywords": ["poker", "gto", "strategy"],
+  "author": "josephyxus",
+  "license": "MIT"
+}
