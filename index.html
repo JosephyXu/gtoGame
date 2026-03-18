@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>德州扑克GTO策略大师 v3.0</title>
+    <link rel="stylesheet" href="gto-styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🃏 德州扑克GTO策略大师 v3.0</h1>
+            <p class="subtitle">全能型GTO分析工具 - 翻牌前策略 + 翻牌后分析 + ICM计算 + AI训练</p>
+        </header>
+
+        <!-- 功能导航 -->
+        <nav class="feature-nav">
+            <button class="nav-btn active" data-tab="preflop">翻牌前策略</button>
+            <button class="nav-btn" data-tab="postflop">翻牌后分析</button>
+            <button class="nav-btn" data-tab="icm">ICM计算器</button>
+            <button class="nav-btn" data-tab="training">AI训练</button>
+            <button class="nav-btn" data-tab="import">数据导入</button>
+        </nav>
+
+        <main>
+            <!-- 设置面板 -->
+            <div class="panel settings-panel">
+                <h2>游戏设置</h2>
+                
+                <div class="form-group">
+                    <label>桌人数</label>
+                    <select id="tableSize">
+                        <option value="2">2人桌 (Heads-up)</option>
+                        <option value="3">3人桌</option>
+                        <option value="4">4人桌</option>
+                        <option value="5">5人桌</option>
+                        <option value="6" selected>6人桌 (6-max)</option>
+                        <option value="8">8人桌</option>
+                        <option value="9">9人桌 (Full-ring)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>你的位置</label>
+                    <select id="yourPosition">
+                        <option value="BTN">BTN (庄位)</option>
+                        <option value="SB">SB (小盲)</option>
+                        <option value="BB">BB (大盲)</option>
+                        <option value="CO">CO (关煞位)</option>
+                        <option value="MP">MP (中位)</option>
+                        <option value="UTG">UTG (枪口位)</option>
+                        <option value="UTG+1">UTG+1</option>
+                        <option value="UTG+2">UTG+2</option>
+                        <option value="LJ">LJ (低枪)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>你的BB数 <span class="tooltip-icon" title="筹码BB数量，支持10-1000BB">?</span></label>
+                    <input type="number" id="yourBB" value="100" min="10" max="1000" step="10">
+                    <div class="input-info">
+                        <span id="bbRangeInfo">标准筹码(40-80BB)</span>
+                        <div class="bb-slider-container">
+                            <input type="range" id="bbSlider" min="10" max="1000" value="100" step="10" class="bb-slider">
+                            <div class="slider-ticks">
+                                <span>10</span><span>50</span><span>100</span><span>200</span><span>500</span><span>1000</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>你的手牌</label>
+                    <div class="card-selector">
+                        <select id="card1Value">
+                            <option value="A">A</option>
+                            <option value="K">K</option>
+                            <option value="Q">Q</option>
+                            <option value="J">J</option>
+                            <option value="T">T</option>
+                            <option value="9">9</option>
+                            <option value="8">8</option>
+                            <option value="7">7</option>
+                            <option value="6">6</option>
+                            <option value="5">5</option>
+                            <option value="4">4</option>
+                            <option value="3">3</option>
+                            <option value="2">2</option>
+                        </select>
+                        <select id="card1Suit">
+                            <option value="s">♠</option>
+                            <option value="h">♥</option>
+                            <option value="d">♦</option>
+                            <option value="c">♣</option>
+                        </select>
+                        <span class="card-separator">+</span>
+                        <select id="card2Value">
+                            <option value="A">A</option>
+                            <option value="K">K</option>
+                            <option value="Q">Q</option>
+                            <option value="J">J</option>
+                            <option value="T">T</option>
+                            <option value="9">9</option>
+                            <option value="8">8</option>
+                            <option value="7">7</option>
+                            <option value="6">6</option>
+                            <option value="5">5</option>
+                            <option value="4">4</option>
+                            <option value="3">3</option>
+                            <option value="2">2</option>
+                        </select>
+                        <select id="card2Suit">
+                            <option value="s">♠</option>
+                            <option value="h">♥</option>
+                            <option value="d">♦</option>
+                            <option value="c">♣</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="analyzeBtn">分析策略</button>
+            </div>
+
+            <!-- 前位玩家行动面板 -->
+            <div class="panel actions-panel">
+                <h2>前位玩家行动</h2>
+                <div id="previousActions">
+                    <div class="no-actions">暂无前位玩家行动</div>
+                </div>
+                <div class="action-controls">
+                    <select id="actionPosition">
+                        <option value="UTG">UTG</option>
+                        <option value="MP">MP</option>
+                        <option value="LJ">LJ</option>
+                        <option value="CO">CO</option>
+                        <option value="BTN">BTN</option>
+                        <option value="SB">SB</option>
+                    </select>
+                    <select id="actionType">
+                        <option value="fold">Fold (弃牌)</option>
+                        <option value="call">Call (跟注)</option>
+                        <option value="raise">Raise (加注)</option>
+                        <option value="3bet">3-bet (再加注)</option>
+                        <option value="4bet">4-bet</option>
+                    </select>
+                    <input type="number" id="actionBB" placeholder="BB数" value="0" min="0" max="10">
+                    <button class="btn btn-secondary" id="addActionBtn">添加行动</button>
+                    <button class="btn btn-danger" id="clearActionsBtn">清空</button>
+                </div>
+            </div>
+
+            <!-- 策略结果面板 -->
+            <div class="panel result-panel">
+                <h2>🧠 高级GTO策略分析</h2>
+                <div id="resultContent">
+                    <p class="placeholder">请输入手牌并点击"分析策略"</p>
+                </div>
+            </div>
+
+            <!-- 策略范围展示 -->
+            <div class="panel range-panel">
+                <h2>🔍 当前位置开池范围分析</h2>
+                <div id="rangeGrid">
+                    <!-- 13x13网格将由JS生成 -->
+                </div>
+                <div class="range-legend">
+                    <div class="legend-item">
+                        <div class="legend-color open-raise"></div>
+                        <span>Open Raise</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color three-bet"></div>
+                        <span>3-bet</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color call"></div>
+                        <span>Call</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color fold"></div>
+                        <span>Fold</span>
+                    </div>
+                </div>
+            </div>
+
+                <!-- 手牌选择快捷方式 -->
+            <div class="panel hand-selection-panel">
+                <h2>快速选择手牌</h2>
+                <div class="hand-grid" id="handGrid">
+                    <!-- 手牌网格将由JS生成 -->
+                </div>
+                <div class="suit-toggle">
+                    <label>
+                        <input type="checkbox" id="showSuited"> 
+                        显示同花 (Suited)
+                    </label>
+                    <label>
+                        <input type="checkbox" id="showOffsuit" checked> 
+                        显示不同花色 (Offsuit)
+                    </label>
+                    <label>
+                        <input type="checkbox" id="showPairs" checked> 
+                        显示对子 (Pairs)
+                    </label>
+                </div>
+            </div>
+        </main>
+
+        <!-- 翻牌后分析面板（隐藏） -->
+        <main class="hidden" id="postflopPanel">
+            <div class="panel">
+                <h2>翻牌后GTO分析</h2>
+                <div class="form-group">
+                    <label>你的手牌</label>
+                    <div class="card-selector">
+                        <select id="postflopCard1Rank">
+                            <option value="A">A</option>
+                            <option value="K">K</option>
+                            <option value="Q">Q</option>
+                            <option value="J">J</option>
+                            <option value="T">T</option>
+                            <option value="9">9</option>
+                            <option value="8">8</option>
+                            <option value="7">7</option>
+                            <option value="6">6</option>
+                            <option value="5">5</option>
+                            <option value="4">4</option>
+                            <option value="3">3</option>
+                            <option value="2">2</option>
+                        </select>
+                        <select id="postflopCard1Suit">
+                            <option value="s">♠</option>
+                            <option value="h">♥</option>
+                            <option value="d">♦</option>
+                            <option value="c">♣</option>
+                        </select>
+                        <span>+</span>
+                        <select id="postflopCard2Rank">
+                            <option value="A">A</option>
+                            <option value="K">K</option>
+                            <option value="Q">Q</option>
+                            <option value="J">J</option>
+                            <option value="T">T</option>
+                            <option value="9">9</option>
+                            <option value="8">8</option>
+                            <option value="7">7</option>
+                            <option value="6">6</option>
+                            <option value="5">5</option>
+                            <option value="4">4</option>
+                            <option value="3">3</option>
+                            <option value="2">2</option>
+                        </select>
+                        <select id="postflopCard2Suit">
+                            <option value="s">♠</option>
+                            <option value="h">♥</option>
+                            <option value="d">♦</option>
+                            <option value="c">♣</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>翻牌面 (Board)</label>
+                    <div class="board-selector">
+                        <input type="text" id="boardInput" placeholder="例如: Ah Kd 7s">
+                        <small>格式: Ah Kd 7s (A=ace, K=king, etc.; s=spades, h=hearts, etc.)</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>底池大小 (BB)</label>
+                    <input type="number" id="potSize" value="10" min="1" max="200">
+                </div>
+
+                <div class="form-group">
+                    <label>你的位置</label>
+                    <select id="postflopPosition">
+                        <option value="IP">IP (In Position)</option>
+                        <option value="OOP">OOP (Out of Position)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>你的筹码 (BB)</label>
+                    <input type="number" id="postflopStackSize" value="100" min="10" max="500">
+                </div>
+
+                <button class="btn btn-primary" id="analyzePostflopBtn">分析翻牌后策略</button>
+            </div>
+
+            <div class="panel result-panel">
+                <h2>翻牌后分析结果</h2>
+                <div id="postflopResult">
+                    <p class="placeholder">请输入手牌和翻牌面并点击"分析翻牌后策略"</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- ICM计算器面板（隐藏） -->
+        <main class="hidden" id="icmPanel">
+            <div class="panel">
+                <h2>ICM计算器</h2>
+                <div class="form-group">
+                    <label>玩家筹码 (BB) - 用逗号分隔</label>
+                    <input type="text" id="icmStacks" placeholder="例如: 1000, 800, 1500, 1200, 600" value="1000, 800, 1500, 1200, 600">
+                </div>
+
+                <div class="form-group">
+                    <label>奖金结构 ($) - 用逗号分隔</label>
+                    <input type="text" id="icmPayouts" placeholder="例如: 1000, 600, 300, 150, 50" value="1000, 600, 300, 150, 50">
+                </div>
+
+                <button class="btn btn-primary" id="calculateICMBtn">计算ICM</button>
+            </div>
+
+            <div class="panel result-panel">
+                <h2>ICM分析结果</h2>
+                <div id="icmResult">
+                    <p class="placeholder">请输入筹码和奖金结构并点击"计算ICM"</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- AI训练面板（隐藏） -->
+        <main class="hidden" id="trainingPanel">
+            <div class="panel">
+                <h2>AI训练模式</h2>
+                <div class="form-group">
+                    <label>难度</label>
+                    <select id="trainingDifficulty">
+                        <option value="easy">简单 (Easy)</option>
+                        <option value="medium" selected>中等 (Medium)</option>
+                        <option value="hard">困难 (Hard)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>训练类型</label>
+                    <select id="trainingType">
+                        <option value="preflop">翻牌前策略</option>
+                        <option value="mixed">综合训练</option>
+                    </select>
+                </div>
+
+                <div class="training-controls">
+                    <button class="btn btn-success" id="startTrainingBtn">开始训练</button>
+                    <button class="btn btn-secondary" id="generateQuestionBtn">下一题</button>
+                </div>
+            </div>
+
+            <div class="panel question-panel">
+                <h2>当前问题</h2>
+                <div id="questionContent">
+                    <p class="placeholder">点击"开始训练"或"下一题"生成问题</p>
+                </div>
+                <div class="answer-controls" id="answerControls" style="display: none;">
+                    <button class="btn btn-action" data-action="fold">Fold</button>
+                    <button class="btn btn-action" data-action="call">Call</button>
+                    <button class="btn btn-action" data-action="raise">Raise</button>
+                    <button class="btn btn-action" data-action="3bet">3-bet</button>
+                    <button class="btn btn-action" data-action="check">Check</button>
+                </div>
+            </div>
+
+            <div class="panel result-panel">
+                <h2>训练统计</h2>
+                <div id="trainingStats">
+                    <p class="placeholder">开始训练后显示统计数据</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- 数据导入面板（隐藏） -->
+        <main class="hidden" id="importPanel">
+            <div class="panel">
+                <h2>GTO Solver数据导入</h2>
+                <div class="form-group">
+                    <label>数据格式</label>
+                    <select id="importFormat">
+                        <option value="json">JSON</option>
+                        <option value="csv">CSV</option>
+                        <option value="pio">PioSolver</option>
+                        <option value="gto">GTO+</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>数据内容</label>
+                    <textarea id="importData" rows="10" placeholder="粘贴GTO Solver数据..."></textarea>
+                </div>
+
+                <div class="import-controls">
+                    <button class="btn btn-primary" id="importDataBtn">导入数据</button>
+                    <button class="btn btn-secondary" id="clearImportBtn">清除数据</button>
+                    <button class="btn btn-info" id="exportDataBtn">导出数据</button>
+                </div>
+            </div>
+
+            <div class="panel result-panel">
+                <h2>导入信息</h2>
+                <div id="importResult">
+                    <p class="placeholder">导入数据后显示详细信息</p>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>⚠️ 注意：此工具基于公开的GTO参考表，仅供参考学习和训练使用</p>
+            <p>GTO策略来源：基于专业求解器的简化参考数据</p>
+            <p>🆕 v3.0 新增：翻牌后分析 + ICM计算器 + AI训练 + 数据导入</p>
+        </footer>
+    </div>
+
+    <!-- 核心脚本 -->
+    <script src="gto-strategy.js"></script>
+    <script src="gto-game.js"></script>
+    <script src="postflop-calculator.js"></script>
+    <script src="icm-calculator.js"></script>
+    <script src="training-mode.js"></script>
+    <script src="solver-import.js"></script>
+    <script src="postflop-preview.js"></script>
+    <script src="ui-enhancements.js"></script>
+    <script src="main-v3.js"></script>
+</body>
+</html>
